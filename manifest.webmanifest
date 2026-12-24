@@ -1,0 +1,1 @@
+{"name": "小花园打卡", "short_name": "小花园", "start_url": "./", "display": "standalone", "background_color": "#faf5eb", "theme_color": "#faf5eb", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
