@@ -2114,6 +2114,28 @@
     .tpl-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
     .lg-in { min-height: 44px; font-size: 16px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid var(--border); }
     #shop { margin-bottom: 18px; }
+    @media (max-width: 640px) { .settings-nav { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .settings-tab-btn { white-space: normal; } }
+    /* 小屏与矮屏 */
+    #btnCloseSettings, #btnCloseRecords { white-space: nowrap; flex-shrink: 0; }
+    .shop-grid > p { grid-column: 1 / -1; }
+    @media (max-width: 340px) { .total-bloom-badge, .garden-hud-bottom .progress-labels span:first-child ~ * { font-size: 10px; } .garden-hud-bottom { flex-wrap: wrap; gap: 4px; } }
+    @media (max-height: 640px) {
+      #alarmModal .modal-card { padding: 10px 16px !important; }
+      #alarmBellIcon { display: none; }
+      #alarmTaskEmoji { font-size: clamp(44px, 14dvh, 80px) !important; margin: 0 !important; line-height: 1.1; }
+      #alarmTaskZh { font-size: clamp(26px, 8dvh, 40px) !important; margin: 0 !important; }
+      #alarmTimeLabel { font-size: 20px !important; margin: 0 !important; }
+      #alarmTaskEn, #alarmTaskJa { margin: 0 !important; }
+      #alarmModal .btn { min-height: 40px; margin-top: 4px; }
+    }
+    @media (max-height: 500px) {
+      .modal-card:not(.compact) { height: 96dvh; }
+      .modal-header { padding: 6px 14px; }
+      .modal-subtitle { display: none; }
+      .settings-nav, .records-subtabs { padding-top: 4px; padding-bottom: 4px; }
+      .pin-key { min-height: 36px; height: 36px; }
+      #pinModal .modal-card { padding: 10px 16px; }
+    }
   </style>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon.png" />
@@ -6004,6 +6026,37 @@
       const baseRecords = renderRecordsModal;
       renderRecordsModal = function () { baseRecords(); renderShop(); };
       $("btnRecords").addEventListener("click", () => { shopEdit = false; renderShop(); });
+
+      /* ===== 任务名称输入框按语言设置排列 ===== */
+      const TX_CODES = ["zh", "en", "ja", "ko", "es", "fr", "it"];
+      const TX_NAMES = ["中文", "English", "日本語", "한국어", "Español", "Français", "Italiano"];
+      const TX_ROLE = { zh: ["主语言", "辅助语言"], en: ["Main", "Secondary"], ja: ["メイン", "サブ"], ko: ["주 언어", "보조 언어"], es: ["Principal", "Secundario"], fr: ["Principale", "Secondaire"], it: ["Principale", "Secondaria"] };
+      const taskInput = (c) => $("task" + c[0].toUpperCase() + c.slice(1));
+      // 只填了主语言时，用它补上必填的中文名
+      document.addEventListener("click", () => { const p = taskInput(getUiLang()); if (p && !$("taskZh").value.trim()) $("taskZh").value = p.value; }, true);
+
+      let labelKey = "";
+      function arrangeTaskFields() {
+        const main = getUiLang(), extras = getExtraLangs();
+        const key = [main, ...extras].join();
+        if (key === labelKey) return;
+        labelKey = key;
+        const fields = TX_CODES.map((c) => taskInput(c).parentElement);
+        const grid = taskInput("zh").closest("details") ? null : fields[TX_CODES.indexOf("zh")].parentElement;
+        const top = arrangeTaskFields.top || (arrangeTaskFields.top = grid);
+        const rest = arrangeTaskFields.rest || (arrangeTaskFields.rest = taskInput("it").parentElement.parentElement);
+        [main, ...extras, ...TX_CODES.filter((c) => c !== main && !extras.includes(c))].forEach((c) => {
+          const box = taskInput(c).parentElement, i = TX_CODES.indexOf(c);
+          const role = c === main ? TX_ROLE[main][0] : extras.includes(c) ? TX_ROLE[main][1] : "";
+          box.querySelector("label").textContent = role ? `${role} · ${TX_NAMES[i]}` : TX_NAMES[i];
+          taskInput(c).placeholder = "";
+          delete taskInput(c).dataset.src;
+          (c === main || extras.includes(c) ? top : rest).appendChild(box);
+        });
+        rest.closest("details").querySelector("summary").textContent = "➕ " + TX_NAMES.filter((_, i) => TX_CODES[i] !== main && !extras.includes(TX_CODES[i])).join(" / ");
+      }
+      const renderBeforeLabels = renderAll;
+      renderAll = function () { renderBeforeLabels(); arrangeTaskFields(); };
 
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderGarden, 150); });
 
